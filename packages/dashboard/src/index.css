@@ -1,0 +1,83 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --primary: #0069a9;
+  --primary-light: #e8f4fb;
+  --primary-border: #c8e4f5;
+  --bg-page: #f0f2f5;
+  --bg-card: #ffffff;
+  --bg-subtle: #fafafa;
+  --bg-input: #f7f7f7;
+  --border: #ebebeb;
+  --border-input: #e2e2e2;
+  --text-primary: #111111;
+  --text-secondary: #555555;
+  --text-muted: #aaaaaa;
+  --text-faint: #cccccc;
+  --green: #22c55e;
+  --green-light: #f0fdf4;
+  --green-text: #16a34a;
+  --violet-light: #f5f3ff;
+  --violet-text: #7c3aed;
+  --orange-light: #fff7ed;
+  --orange-text: #ea580c;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.event-row-new {
+  animation: slideIn 0.2s ease-out forwards;
+}
+
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(0, 105, 169, 0.1);
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #e2e8f0;
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #cbd5e1;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
