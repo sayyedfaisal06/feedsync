@@ -1,15 +1,22 @@
 {
   "name": "@feedsync/sdk",
   "version": "1.0.0",
+  "description": "JavaScript/TypeScript SDK for FeedSync — real-time event tracking and feeds",
+  "license": "MIT",
+  "author": "FeedSync",
+  "keywords": [
+    "realtime",
+    "events",
+    "feed",
+    "websocket",
+    "sdk"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sayyedfaisal06/feedsync.git"
+  },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch"
-  },
-  "devDependencies": {
-    "typescript": "^5.3.3"
-  },
   "files": [
     "dist/**/*"
   ],
@@ -19,5 +26,11 @@
       "types": "./dist/index.d.ts"
     }
   },
-  "sideEffects": false
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
 }

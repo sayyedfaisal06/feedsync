@@ -45,6 +45,16 @@ const migrations: Migration[] = [
       CREATE INDEX IF NOT EXISTS api_keys_prefix_idx ON api_keys(key_prefix);
     `,
   },
+  {
+    version: 3,
+    name: "add_performance_indexes",
+    sql: `
+    CREATE INDEX IF NOT EXISTS events_user_id_created_at_idx
+      ON events(user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS events_type_idx
+      ON events(type);
+  `,
+  },
 ];
 
 async function migrate() {
@@ -84,6 +94,6 @@ async function migrate() {
 }
 
 migrate().catch((err) => {
-  console.error("Migration failed:", err);
+  logger.error({ err }, "Migration failed");
   process.exit(1);
 });

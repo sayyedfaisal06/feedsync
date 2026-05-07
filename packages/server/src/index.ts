@@ -8,7 +8,11 @@ import { validateEnv } from "./lib/env";
 import { logger } from "./lib/logger";
 import { pool } from "./db";
 import { connectRedis, redis } from "./redis";
-import { setupWebSocket } from "./websocket";
+import {
+  connectSubscriber,
+  disconnectSubscriber,
+  setupWebSocket,
+} from "./websocket";
 import { requestLogger } from "./middleware/requestLogger";
 import { requestTimeout } from "./middleware/timeout";
 import { validateApiKey } from "./middleware/validateApiKey";
@@ -20,6 +24,7 @@ import statsRouter from "./routes/stats";
 import authRouter from "./routes/auth";
 import proxyRouter from "./routes/proxy";
 import { runRetention } from "./jobs/retention";
+import { validateAuth } from "./middleware/validateAuth";
 
 dotenv.config();
 validateEnv();
@@ -34,7 +39,16 @@ app.use(
       const allowed = (process.env.ALLOWED_ORIGINS ?? "")
         .split(",")
         .map((o) => o.trim());
-      if (!origin) return callback(null, true);
+
+      // block all no-origin requests in production
+      if (!origin) {
+        if (process.env.NODE_ENV === "production") {
+          callback(new Error("CORS: no origin header"));
+          return;
+        }
+        return callback(null, true); // allow in dev (curl etc)
+      }
+
       if (allowed.includes(origin)) {
         callback(null, true);
       } else {
@@ -44,11 +58,16 @@ app.use(
     credentials: true,
   }),
 );
+
 app.use(express.json({ limit: "50kb" }));
 app.use(requestLogger);
 app.use(requestTimeout);
 
-const PORT = process.env.PORT || 3001;
+const PORT = parseInt(String(process.env.PORT ?? "3001"), 10);
+if (isNaN(PORT)) {
+  logger.error("PORT must be a valid integer");
+  process.exit(1);
+}
 
 app.get("/health", async (req, res) => {
   try {
@@ -76,8 +95,11 @@ app.use(
       validateApiKey(req, res, () =>
         rateLimit(req, res, () => validateEvent(req, res, next)),
       );
+    } else if (req.method === "DELETE") {
+      validateMasterKey(req, res, next);
     } else {
-      next();
+      // GET accepts fs_live_... API keys or the DASHBOARD_SECRET
+      validateAuth(req, res, next);
     }
   },
   eventsRouter,
@@ -88,6 +110,13 @@ async function start() {
     await connectRedis();
   } catch (err) {
     logger.error({ err }, "Failed to connect to Redis");
+    process.exit(1);
+  }
+
+  try {
+    await connectSubscriber();
+  } catch (err) {
+    logger.error({ err }, "Failed to connect Redis subscriber");
     process.exit(1);
   }
 
@@ -114,6 +143,7 @@ async function start() {
     server.close(async () => {
       logger.info("HTTP server closed");
       try {
+        await disconnectSubscriber();
         await pool.end();
         logger.info("Postgres disconnected");
         await redis.quit();

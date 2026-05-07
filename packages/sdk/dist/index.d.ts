@@ -1,6 +1,8 @@
 export interface FeedSyncOptions {
     apiUrl: string;
     apiKey?: string;
+    onReconnect?: (attempt: number, delay: number) => void;
+    onError?: (err: unknown) => void;
 }
 export interface FeedEvent {
     id: string;
@@ -32,8 +34,10 @@ export interface Stats {
 export declare class FeedSync {
     private apiUrl;
     private apiKey?;
-    private ws;
+    private onReconnect?;
+    private onError?;
     constructor(options: FeedSyncOptions);
+    private bearerHeaders;
     track(params: TrackParams, retries?: number): Promise<FeedEvent>;
     getEvents(params?: GetEventsParams): Promise<FeedEvent[]>;
     getFeed(userId: string, limit?: number): Promise<FeedEvent[]>;

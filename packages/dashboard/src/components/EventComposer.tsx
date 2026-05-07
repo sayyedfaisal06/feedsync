@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { client } from '../useGlobalFeed';
+import { useConfig } from '../FeedSyncContext';
 
 export function EventComposer() {
+    const { apiUrl, apiKey } = useConfig();
     const [userId, setUserId] = useState('u1');
     const [type, setType] = useState('order_created');
     const [data, setData] = useState('{"amount": 99}');
@@ -12,11 +14,11 @@ export function EventComposer() {
         setError('');
         setStatus('firing');
         try {
-            const res = await fetch(`${import.meta.env.VITE_API_URL ?? 'http://localhost:3001'}/proxy/events`, {
+            const res = await fetch(`${apiUrl}/proxy/events`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'x-dashboard-secret': import.meta.env.VITE_DASHBOARD_SECRET ?? '',
+                    'x-dashboard-secret': apiKey,
                 },
                 body: JSON.stringify({ userId, type, data: JSON.parse(data) }),
             });

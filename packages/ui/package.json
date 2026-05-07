@@ -1,14 +1,37 @@
 {
   "name": "@feedsync/ui",
   "version": "1.0.0",
+  "description": "React UI components for FeedSync — drop-in activity feed and notification bell",
+  "license": "MIT",
+  "author": "FeedSync",
+  "keywords": [
+    "realtime",
+    "activity-feed",
+    "notifications",
+    "websocket",
+    "react"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sayyedfaisal06/feedsync.git"
+  },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*"
+  ],
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch"
   },
   "dependencies": {
-    "@feedsync/sdk": "*"
+    "@feedsync/sdk": "^1.0.0"
   },
   "peerDependencies": {
     "react": "^18.0.0",

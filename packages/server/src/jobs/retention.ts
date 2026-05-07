@@ -6,9 +6,8 @@ const RETENTION_DAYS = 30;
 export async function runRetention() {
   try {
     const result = await pool.query(
-      `DELETE FROM events
-       WHERE created_at < NOW() - INTERVAL '${RETENTION_DAYS} days'
-       RETURNING id`,
+      `DELETE FROM events WHERE created_at < NOW() - ($1 * INTERVAL '1 day') RETURNING id`,
+      [RETENTION_DAYS],
     );
     if (result.rowCount && result.rowCount > 0) {
       logger.info(

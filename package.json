@@ -9,6 +9,7 @@
     "dev": "concurrently -n server,dashboard \"npm run dev -w packages/server\" \"npm run dev -w packages/dashboard\""
   },
   "devDependencies": {
+    "@types/node": "^20.19.39",
     "concurrently": "^8.2.0"
   }
 }

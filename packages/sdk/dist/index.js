@@ -1,27 +1,32 @@
 export class FeedSync {
     constructor(options) {
-        this.ws = null;
         this.apiUrl = options.apiUrl.replace(/\/$/, "");
         this.apiKey = options.apiKey;
+        this.onReconnect = options.onReconnect;
+        this.onError = options.onError;
     }
-    async track(params, retries = 3) {
+    // ── private helpers ──────────────────────────────────────────────
+    bearerHeaders() {
         const headers = {
             "Content-Type": "application/json",
         };
         if (this.apiKey) {
             headers["Authorization"] = `Bearer ${this.apiKey}`;
         }
+        return headers;
+    }
+    // ── public API ───────────────────────────────────────────────────
+    async track(params, retries = 3) {
         let lastError = null;
         for (let attempt = 0; attempt < retries; attempt++) {
             try {
                 const res = await fetch(`${this.apiUrl}/events`, {
                     method: "POST",
-                    headers,
+                    headers: this.bearerHeaders(),
                     body: JSON.stringify(params),
-                    signal: AbortSignal.timeout(5000), // 5s timeout per attempt
+                    signal: AbortSignal.timeout(5000),
                 });
                 if (!res.ok) {
-                    // don't retry 4xx — they won't change
                     if (res.status >= 400 && res.status < 500) {
                         throw new Error(`FeedSync track failed: ${res.statusText}`);
                     }
@@ -39,7 +44,6 @@ export class FeedSync {
         }
         throw lastError;
     }
-    // fetch events — pass no params for global feed
     async getEvents(params = {}) {
         const query = new URLSearchParams();
         if (params.userId)
@@ -50,22 +54,24 @@ export class FeedSync {
             query.set("limit", String(params.limit));
         if (params.offset)
             query.set("offset", String(params.offset));
-        const res = await fetch(`${this.apiUrl}/events?${query}`);
+        const res = await fetch(`${this.apiUrl}/events?${query}`, {
+            headers: this.bearerHeaders(),
+        });
         if (!res.ok)
             throw new Error(`FeedSync getEvents failed: ${res.statusText}`);
         return res.json();
     }
-    // keep getFeed for backwards compat
     async getFeed(userId, limit = 20) {
         return this.getEvents({ userId, limit });
     }
     async getStats() {
-        const res = await fetch(`${this.apiUrl}/stats`);
+        const res = await fetch(`${this.apiUrl}/stats`, {
+            headers: this.bearerHeaders(),
+        });
         if (!res.ok)
             throw new Error(`FeedSync getStats failed: ${res.statusText}`);
         return res.json();
     }
-    // pass userId for user feed, omit for global feed
     subscribe(userId, onEvent) {
         let ws = null;
         let stopped = false;
@@ -73,6 +79,8 @@ export class FeedSync {
         const maxDelay = 30000;
         const apiUrl = this.apiUrl;
         const apiKey = this.apiKey;
+        const onReconnect = this.onReconnect;
+        const onError = this.onError;
         function connect() {
             if (stopped)
                 return;
@@ -80,12 +88,10 @@ export class FeedSync {
             ws = new WebSocket(wsUrl);
             ws.onopen = () => {
                 retryCount = 0;
-                // send auth first
                 if (apiKey) {
                     ws.send(JSON.stringify({ type: "auth", apiKey }));
                 }
                 else {
-                    // no key — subscribe directly (backwards compat for open feeds)
                     const channel = userId ?? "*";
                     ws.send(JSON.stringify({ type: "subscribe", userId: channel }));
                 }
@@ -94,7 +100,6 @@ export class FeedSync {
                 try {
                     const parsed = JSON.parse(msg.data);
                     if (parsed.type === "authenticated") {
-                        // now subscribe
                         const channel = userId ?? "*";
                         ws.send(JSON.stringify({ type: "subscribe", userId: channel }));
                         return;
@@ -102,13 +107,13 @@ export class FeedSync {
                     if (parsed.type === "subscribed")
                         return;
                     if (parsed.error) {
-                        console.error("FeedSync WS error:", parsed.error);
+                        onError?.(parsed.error);
                         return;
                     }
                     onEvent(parsed);
                 }
-                catch {
-                    console.error("FeedSync: failed to parse message", msg.data);
+                catch (err) {
+                    onError?.(err);
                 }
             };
             ws.onclose = () => {
@@ -116,10 +121,11 @@ export class FeedSync {
                     return;
                 const delay = Math.min(500 * Math.pow(2, retryCount), maxDelay);
                 retryCount++;
-                console.log(`FeedSync: reconnecting in ${delay}ms (attempt ${retryCount})`);
+                onReconnect?.(retryCount, delay);
                 setTimeout(connect, delay);
             };
-            ws.onerror = () => {
+            ws.onerror = (err) => {
+                onError?.(err);
                 ws?.close();
             };
         }

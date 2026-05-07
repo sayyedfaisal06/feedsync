@@ -1,19 +1,55 @@
 services:
-  postgres:
-    image: postgres:16
+  server:
+    build:
+      context: ./packages/server
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
     environment:
-      POSTGRES_DB: feedsync
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgres://feedsync:feedsync@postgres:5432/feedsync
+      REDIS_URL: redis://redis:6379
+      MASTER_KEY: ${MASTER_KEY}
+      DASHBOARD_SECRET: ${DASHBOARD_SECRET}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
       POSTGRES_USER: feedsync
       POSTGRES_PASSWORD: feedsync
+      POSTGRES_DB: feedsync
     ports:
       - "5433:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U feedsync"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
     ports:
       - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
 
 volumes:
-  pgdata:
+  postgres_data:
+  redis_data:
